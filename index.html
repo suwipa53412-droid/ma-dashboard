@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แดชบอร์ดสถิติผู้รายงานตัว มหาวิทยาลัยกาฬสินธุ์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="header">
+      <div class="header-main">
+        <div class="badge">มหาวิทยาลัยกาฬสินธุ์ (KSU)</div>
+        <h1>แดชบอร์ดสถิติผู้รายงานตัวขึ้นทะเบียนและชำระเงิน</h1>
+        <p class="subtitle">
+          ข้อมูลระดับสาขาวิชา ปีการศึกษา 2567–2570 จากไฟล์ <code>enrollment.csv</code>
+        </p>
+      </div>
+      <div class="header-note" role="note">
+        <span class="note-dot" aria-hidden="true"></span>
+        <span>หมายเหตุ: ปีการศึกษา 2570 เป็นข้อมูล ณ วันที่ 4 ธ.ค. 2569 (อยู่ระหว่างเปิดรับสมัคร)</span>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+    <section class="filter-bar" aria-label="ตัวกรองข้อมูล">
+      <div class="filter-group">
+        <label for="facultyFilter">คณะ</label>
+        <select id="facultyFilter">
+          <option value="">ทั้งหมด (ทุกคณะ)</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="levelFilter">ระดับการศึกษา</label>
+        <select id="levelFilter">
+          <option value="">ทั้งหมด (ทุกระดับการศึกษา)</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button id="resetFilters" type="button" class="btn-reset">ล้างตัวกรอง</button>
+        <span id="filterStatus" class="filter-status">กำลังโหลดข้อมูล...</span>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="ตัวเลขสรุปสำคัญ">
+      <article class="kpi-card kpi-primary">
+        <div class="kpi-label">ผู้รายงานตัวรวมทั้งหมด</div>
+        <div class="kpi-value" id="kpiTotalStudents">—</div>
+        <div class="kpi-meta" id="kpiTotalMeta">รวมปีการศึกษา 2567–2570</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">ผู้รายงานตัวปีการศึกษา 2569</div>
+        <div class="kpi-value" id="kpi2569Students">—</div>
+        <div class="kpi-meta" id="kpi2569Meta">ข้อมูล ณ 30 มิ.ย. 2569</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">การเปลี่ยนแปลงจากปี 2568</div>
+        <div class="kpi-value" id="kpiYoYChange">—</div>
+        <div class="kpi-meta" id="kpiYoYMeta">เทียบปี 2569 กับปี 2568</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">สัดส่วน ป.ตรี หลักสูตรปกติ (ปี 2569)</div>
+        <div class="kpi-value" id="kpiRegularBachShare">—</div>
+        <div class="kpi-meta" id="kpiRegularBachMeta">เทียบกับยอดรวมปี 2569</div>
+      </article>
+    </section>
+
+    <section class="charts-grid" aria-label="กราฟสถิติผู้รายงานตัว">
+      <article class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2>จำนวนผู้รายงานตัวรายปีการศึกษา</h2>
+            <p class="chart-subtitle">หน่วย: คน (*ปี 2570 เป็นข้อมูลระหว่างเปิดรับ ณ 4 ธ.ค. 2569)</p>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="yearChart"></canvas>
+        </div>
+      </article>
+
+      <article class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2>จำนวนผู้รายงานตัวแยกตามคณะ</h2>
+            <p class="chart-subtitle">ยอดรวมสะสมตามตัวกรองที่เลือก เรียงจากมากไปน้อย</p>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="facultyChart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <section class="table-card" aria-label="ตารางรายละเอียดรายสาขาวิชา">
+      <div class="table-header">
+        <div>
+          <h2>รายละเอียดรายสาขาวิชา</h2>
+          <p class="chart-subtitle" id="tableCountText">แสดงข้อมูลทั้งหมด</p>
+        </div>
+        <div class="table-search">
+          <label for="programSearch" class="sr-only">ค้นหาสาขาวิชา</label>
+          <input
+            id="programSearch"
+            type="search"
+            placeholder="ค้นหาชื่อสาขาวิชา..."
+            autocomplete="off"
+          />
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>ปีการศึกษา</th>
+              <th>คณะ</th>
+              <th>ระดับการศึกษา</th>
+              <th>ภาค</th>
+              <th>สาขาวิชา / วิชาเอก</th>
+              <th class="num-col">ผู้รายงานตัว (คน)</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody">
+            <tr>
+              <td colspan="6" class="empty-cell">กำลังโหลดข้อมูล...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>แหล่งข้อมูล: สถิติการรายงานตัว มหาวิทยาลัยกาฬสินธุ์ (admission.ksu.ac.th)</span>
+      <span>ปี 2567–2568 ไม่ได้แยกภาคเรียน (ปกติ/พิเศษ) ในข้อมูลต้นทาง</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
